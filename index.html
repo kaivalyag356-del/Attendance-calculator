@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #222222;
+    --border: #2a2a2a;
+    --border2: #383838;
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --accent: #c8f060;
+    --accent-dim: #8aaa2a;
+    --safe: #4ade80;
+    --warn: #facc15;
+    --danger: #f87171;
+    --safe-bg: #052010;
+    --warn-bg: #1a1500;
+    --danger-bg: #1a0505;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo { font-family: 'DM Mono', monospace; font-size: 15px; color: var(--accent); letter-spacing: 0.05em; }
+  .logo span { color: var(--text2); }
+
+  /* ── Layout ── */
+  .main { max-width: 820px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .phase { display: none; }
+  .phase.active { display: block; }
+
+  /* ── Typography ── */
+  h2 { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+  .page-sub { font-size: 14px; color: var(--text2); margin-bottom: 2rem; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── Grids ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+
+  /* ── Fields ── */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; color: var(--text2); font-weight: 500; }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 9px 12px;
+    width: 100%;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent-dim); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    background: var(--accent);
+    color: #0f0f0f;
+    border: none;
+    border-radius: var(--radius);
+    padding: 11px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 9px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--text3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-danger:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+
+  .btn-add {
+    background: transparent;
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius);
+    color: var(--text3);
+    padding: 10px;
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    margin-bottom: 1rem;
+  }
+  .btn-add:hover { color: var(--text2); border-color: var(--border2); }
+
+  /* ── Subject rows in setup ── */
+  .subj-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 10px;
+  }
+
+  /* ── Error ── */
+  .err { font-size: 13px; color: var(--danger); margin: 10px 0; display: none; }
+
+  /* ── Metrics bar ── */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+  }
+  .metric .ml { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .metric .mv { font-size: 28px; font-weight: 300; line-height: 1; }
+
+  /* ── Subject chips ── */
+  .section-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; margin-bottom: 2rem; }
+
+  .chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+    width: 100%;
+  }
+  .chip:hover { border-color: var(--border2); background: var(--surface2); }
+  .chip.active { border-color: var(--accent-dim); background: var(--surface2); }
+  .chip-name { font-size: 13px; font-weight: 500; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip-pct { font-size: 12px; font-family: 'DM Mono', monospace; }
+  .chip-req { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .safe { color: var(--safe); }
+  .warn { color: var(--warn); }
+  .low  { color: var(--danger); }
+
+  /* ── Detail card ── */
+  .detail {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    animation: fadeIn 0.25s ease;
+  }
+  .detail-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem; }
+  .detail-name { font-size: 20px; font-weight: 500; }
+  .detail-meta { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .detail-pct { font-size: 36px; font-weight: 300; font-family: 'DM Mono', monospace; }
+
+  .progress-wrap { margin-bottom: 0.5rem; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+  .fill-safe { background: var(--safe); }
+  .fill-warn { background: var(--warn); }
+  .fill-low  { background: var(--danger); }
+
+  .req-strip { position: relative; height: 20px; margin-bottom: 1.25rem; }
+  .req-marker { position: absolute; top: 0; width: 1px; height: 12px; background: var(--text3); }
+  .req-label  { position: absolute; top: 13px; font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; transform: translateX(-50%); white-space: nowrap; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+  .stat { background: var(--surface2); border-radius: var(--radius); padding: 12px 14px; }
+  .stat-label { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .stat-val   { font-size: 20px; font-weight: 400; }
+
+  .update-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .update-row label { font-size: 13px; color: var(--text2); white-space: nowrap; }
+  .update-row input { width: 90px; }
+
+  .advice { border-radius: var(--radius); padding: 14px 16px; font-size: 13px; line-height: 1.6; }
+  .advice.safe { background: var(--safe-bg); color: var(--safe); border: 1px solid #1a4030; }
+  .advice.low  { background: var(--danger-bg); color: var(--danger); border: 1px solid #3a1010; }
+  .advice.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #3a2f00; }
+  .advice strong { font-weight: 600; }
+
+  /* ── Reset confirm modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    max-width: 360px;
+    width: 90%;
+    text-align: center;
+  }
+  .modal h3 { font-size: 17px; margin-bottom: 8px; }
+  .modal p  { font-size: 13px; color: var(--text2); margin-bottom: 1.5rem; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .chips { grid-template-columns: 1fr 1fr; }
+    .subj-row { grid-template-columns: 1fr 1fr; }
+    .subj-row .btn-danger { grid-column: span 2; justify-self: start; }
+    .main { padding: 1rem; }
+    .header { padding: 1rem; }
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">attend<span>/</span>track</div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn-ghost" id="edit-btn"  onclick="gotoSetup()"   style="display:none;">⚙ Edit setup</button>
+    <button class="btn-ghost" id="reset-btn" onclick="openReset()"   style="display:none;">↺ Reset</button>
+  </div>
+</div>
+
+<!-- Reset modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <h3>Reset everything?</h3>
+    <p>This will clear all subjects and attendance data. Your setup will need to be re-entered.</p>
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeReset()">Cancel</button>
+      <button class="btn-primary" style="background:var(--danger);color:#fff;" onclick="doReset()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── SETUP PHASE ── -->
+  <div class="phase active" id="phase-setup">
+    <h2>Setup</h2>
+    <p class="page-sub">Enter your semester details once — you won't need to touch this again.</p>
+
+    <div class="card">
+      <div class="card-label">Semester dates</div>
+      <div class="grid3">
+        <div class="field"><label>Start date</label><input type="date" id="sem-start"></div>
+        <div class="field"><label>End date</label><input type="date" id="sem-end"></div>
+        <div class="field"><label>Today's date</label><input type="date" id="today-date"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Subjects</div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr 28px;gap:10px;margin-bottom:8px;">
+        <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;">SUBJECT NAME</span>
+        <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;">LEC / WEEK</span>
+        <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;">REQUIRED %</span>
+        <span></span>
+      </div>
+      <div id="subj-container"></div>
+      <button class="btn-add" onclick="addSubjectRow()">+ Add subject</button>
+    </div>
+
+    <div class="err" id="setup-err"></div>
+    <button class="btn-primary" onclick="saveSetup()">Save &amp; Start Tracking →</button>
+  </div>
+
+  <!-- ── DAILY PHASE ── -->
+  <div class="phase" id="phase-daily">
+    <h2>Attendance</h2>
+    <p class="page-sub" id="daily-sub"></p>
+
+    <div class="metrics">
+      <div class="metric"><div class="ml">Total weeks</div><div class="mv" id="m-total">—</div></div>
+      <div class="metric"><div class="ml">Weeks left</div><div class="mv" id="m-rem">—</div></div>
+      <div class="metric"><div class="ml">Subjects</div><div class="mv" id="m-subj">—</div></div>
+    </div>
+
+    <div class="section-label">Your subjects</div>
+    <div class="chips" id="chips"></div>
+    <div id="detail-wrap" style="display:none;"></div>
+  </div>
+
+</div>
+
+<script>
+  let S = {};
+
+  /* ── Persistence ── */
+  function loadState() {
+    try { const d = localStorage.getItem('at_v2'); if (d) S = JSON.parse(d); } catch(e) {}
+  }
+  function saveState() {
+    try { localStorage.setItem('at_v2', JSON.stringify(S)); } catch(e) {}
+  }
+
+  /* ── Setup helpers ── */
+  function addSubjectRow(name='', lpw='', req='75') {
+    const c = document.getElementById('subj-container');
+    const d = document.createElement('div');
+    d.className = 'subj-row';
+    d.innerHTML = `
+      <div class="field"><input type="text"   placeholder="e.g. Data Structures" value="${name}"></div>
+      <div class="field"><input type="number" min="1" max="20" placeholder="3"   value="${lpw}"></div>
+      <div class="field"><input type="number" min="0" max="100" placeholder="75" value="${req}"></div>
+      <button class="btn-danger" onclick="this.parentElement.remove()" title="Remove" style="height:38px;align-self:end;">✕</button>
+    `;
+    c.appendChild(d);
+  }
+
+  function saveSetup() {
+    const start = document.getElementById('sem-start').value;
+    const end   = document.getElementById('sem-end').value;
+    const today = document.getElementById('today-date').value;
+    const err   = document.getElementById('setup-err');
+
+    if (!start || !end || !today) {
+      err.style.display = 'block';
+      err.textContent = 'Please fill in all three date fields.';
+      return;
+    }
+    if (new Date(end) <= new Date(start)) {
+      err.style.display = 'block';
+      err.textContent = 'End date must be after start date.';
+      return;
+    }
+
+    const rows = document.querySelectorAll('#subj-container .subj-row');
+    if (!rows.length) { err.style.display='block'; err.textContent='Add at least one subject.'; return; }
+
+    const subjects = [];
+    let valid = true;
+    const names = new Set();
+
+    rows.forEach(r => {
+      const ins  = r.querySelectorAll('input');
+      const name = ins[0].value.trim();
+      const lpw  = parseInt(ins[1].value);
+      const req  = parseFloat(ins[2].value);
+      if (!name || isNaN(lpw) || lpw < 1 || isNaN(req) || req < 0 || req > 100) { valid = false; return; }
+      if (names.has(name.toLowerCase())) { valid = false; return; }
+      names.add(name.toLowerCase());
+      const existing = (S.subjects || []).find(s => s.name === name);
+      subjects.push({ name, lpw, req, attended: existing ? existing.attended : 0 });
+    });
+
+    if (!valid) {
+      err.style.display = 'block';
+      err.textContent = 'Check all subject rows — no empty names, duplicate names, or invalid values.';
+      return;
+    }
+    err.style.display = 'none';
+
+    const s = new Date(start), e = new Date(end), t = new Date(today);
+    const totalWeeks = Math.floor((e - s) / (7 * 86400000));
+    const remWeeks   = Math.max(0, Math.floor((e - t) / (7 * 86400000)));
+
+    subjects.forEach(sub => {
+      sub.total     = sub.lpw * totalWeeks;
+      sub.remaining = sub.lpw * remWeeks;
+    });
+
+    S = { start, end, today, totalWeeks, remWeeks, subjects };
+    saveState();
+    showDaily();
+  }
+
+  /* ── Daily view ── */
+  function showDaily() {
+    document.getElementById('phase-setup').classList.remove('active');
+    document.getElementById('phase-daily').classList.add('active');
+    document.getElementById('edit-btn').style.display  = 'inline-block';
+    document.getElementById('reset-btn').style.display = 'inline-block';
+
+    document.getElementById('m-total').textContent = S.totalWeeks;
+    document.getElementById('m-rem').textContent   = S.remWeeks;
+    document.getElementById('m-subj').textContent  = S.subjects.length;
+    document.getElementById('daily-sub').textContent =
+      `${S.remWeeks} week${S.remWeeks !== 1 ? 's' : ''} remaining — tap a subject to update attendance.`;
+
+    renderChips();
+    document.getElementById('detail-wrap').style.display = 'none';
+  }
+
+  function pctOf(sub) {
+    return sub.total > 0 ? (sub.attended / sub.total) * 100 : 0;
+  }
+  function statusClass(pct, req) {
+    return pct >= req ? 'safe' : pct >= req - 10 ? 'warn' : 'low';
+  }
+  function fillClass(pct, req) {
+    return pct >= req ? 'fill-safe' : pct >= req - 10 ? 'fill-warn' : 'fill-low';
+  }
+
+  function renderChips() {
+    const c = document.getElementById('chips');
+    c.innerHTML = '';
+    S.subjects.forEach((sub, i) => {
+      const pct = pctOf(sub);
+      const cls = statusClass(pct, sub.req);
+      const btn = document.createElement('button');
+      btn.className = 'chip' + (S.selected === i ? ' active' : '');
+      btn.innerHTML = `
+        <div class="chip-name">${sub.name}</div>
+        <div class="chip-pct ${cls}">${pct.toFixed(1)}%</div>
+        <div class="chip-req">req: ${sub.req}%</div>
+      `;
+      btn.onclick = () => selectSubject(i);
+      c.appendChild(btn);
+    });
+  }
+
+  function selectSubject(i) {
+    S.selected = i;
+    renderChips();
+    renderDetail(i);
+    document.getElementById('detail-wrap').style.display = 'block';
+    setTimeout(() => {
+      document.getElementById('detail-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
+  }
+
+  function renderDetail(i) {
+    const sub = S.subjects[i];
+    const pct = pctOf(sub);
+    const cls = statusClass(pct, sub.req);
+    const fcl = fillClass(pct, sub.req);
+    const missed = Math.max(0, sub.total - sub.attended - sub.remaining);
+
+    // Advice
+    let advice = '';
+    if (pct >= sub.req) {
+      let bunk = 0;
+      while (bunk < sub.remaining && (sub.attended / (sub.total + bunk + 1)) * 100 >= sub.req) bunk++;
+      advice = `<div class="advice safe">✓ Safe — you can skip <strong>${bunk}</strong> more class${bunk !== 1 ? 'es' : ''} and stay above ${sub.req}%.</div>`;
+    } else {
+      let needed = 0;
+      while (((sub.attended + needed) / (sub.total + needed)) * 100 < sub.req) needed++;
+      if (needed <= sub.remaining) {
+        advice = `<div class="advice low">↑ Attend the next <strong>${needed}</strong> consecutive class${needed !== 1 ? 'es' : ''} to reach ${sub.req}%.</div>`;
+      } else {
+        advice = `<div class="advice warn">⚠ ${sub.req}% cannot be achieved within the ${sub.remaining} remaining classes.</div>`;
+      }
+    }
+
+    const reqPos = Math.min(sub.req, 100);
+
+    document.getElementById('detail-wrap').innerHTML = `
+      <div class="detail">
+        <div class="detail-header">
+          <div>
+            <div class="detail-name">${sub.name}</div>
+            <div class="detail-meta">${sub.lpw} lec/week · ${sub.total} total · ${sub.remaining} remaining · req ${sub.req}%</div>
+          </div>
+          <div class="detail-pct ${cls}">${pct.toFixed(1)}%</div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-bar">
+            <div class="progress-fill ${fcl}" style="width:${Math.min(pct,100).toFixed(2)}%"></div>
+          </div>
+        </div>
+        <div class="req-strip">
+          <div class="req-marker" style="left:${reqPos}%"></div>
+          <div class="req-label"  style="left:${reqPos}%">${sub.req}% required</div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Attended</div><div class="stat-val">${sub.attended}</div></div>
+          <div class="stat"><div class="stat-label">Missed</div><div class="stat-val">${missed}</div></div>
+          <div class="stat"><div class="stat-label">Remaining</div><div class="stat-val">${sub.remaining}</div></div>
+          <div class="stat"><div class="stat-label">Total</div><div class="stat-val">${sub.total}</div></div>
+        </div>
+
+        <div class="update-row">
+          <label>Update attended classes:</label>
+          <input type="number" id="att-in" min="0" max="${sub.total}" value="${sub.attended}">
+          <button class="btn-primary" onclick="updateAtt(${i})" style="padding:9px 18px;font-size:13px;">Update</button>
+        </div>
+
+        ${advice}
+      </div>
+    `;
+  }
+
+  function updateAtt(i) {
+    const val = parseInt(document.getElementById('att-in').value);
+    if (isNaN(val) || val < 0) return;
+    S.subjects[i].attended = val;
+    saveState();
+    renderChips();
+    renderDetail(i);
+  }
+
+  /* ── Edit setup ── */
+  function gotoSetup() {
+    document.getElementById('phase-daily').classList.remove('active');
+    document.getElementById('phase-setup').classList.add('active');
+    document.getElementById('edit-btn').style.display  = 'none';
+    document.getElementById('reset-btn').style.display = 'none';
+
+    document.getElementById('sem-start').value   = S.start || '';
+    document.getElementById('sem-end').value     = S.end   || '';
+    document.getElementById('today-date').value  = S.today || '';
+
+    const c = document.getElementById('subj-container');
+    c.innerHTML = '';
+    (S.subjects || []).forEach(s => addSubjectRow(s.name, s.lpw, s.req));
+  }
+
+  /* ── Reset ── */
+  function openReset()  { document.getElementById('reset-modal').classList.add('open'); }
+  function closeReset() { document.getElementById('reset-modal').classList.remove('open'); }
+  function doReset() {
+    localStorage.removeItem('at_v2');
+    S = {};
+    closeReset();
+    document.getElementById('phase-daily').classList.remove('active');
+    document.getElementById('phase-setup').classList.add('active');
+    document.getElementById('edit-btn').style.display  = 'none';
+    document.getElementById('reset-btn').style.display = 'none';
+    document.getElementById('subj-container').innerHTML = '';
+    addSubjectRow(); addSubjectRow();
+    document.getElementById('today-date').value = new Date().toISOString().split('T')[0];
+  }
+
+  /* ── Init ── */
+  loadState();
+  if (S.subjects && S.subjects.length) {
+    document.getElementById('sem-start').value  = S.start || '';
+    document.getElementById('sem-end').value    = S.end   || '';
+    document.getElementById('today-date').value = S.today || '';
+    const c = document.getElementById('subj-container');
+    S.subjects.forEach(s => addSubjectRow(s.name, s.lpw, s.req));
+    showDaily();
+  } else {
+    document.getElementById('today-date').value = new Date().toISOString().split('T')[0];
+    addSubjectRow();
+    addSubjectRow();
+  }
+</script>
+</body>
+</html>
